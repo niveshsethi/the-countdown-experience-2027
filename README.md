@@ -1,4 +1,4 @@
-# — New Year's Eve: The Countdown Experience
+# New Year's Eve: The Countdown Experience
 
 A playful, neon New Year's Eve invitation and digital guest-ticket generator built with Next.js, Tailwind CSS, Framer Motion and Supabase.
 
@@ -40,7 +40,7 @@ The server stores each booking in `public.tickets` with the guest name, party si
 1. Guest clicks **Get Tickets**.
 2. Enters their name and number of people (1–20).
 3. The booking is saved to Supabase.
-4. A unique BLOCCO ticket is generated and can be downloaded as an SVG.
+4. A unique ticket is generated and can be downloaded as an SVG.
 5. Guest can optionally send the booking details to the host on WhatsApp.
 
 The generated ticket is a fun guest-list pass, not a paid or independently verifiable admission credential. The host's Supabase `tickets` table is the source of truth for bookings.
