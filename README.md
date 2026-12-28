@@ -1,4 +1,4 @@
-# BLOCCO — New Year's Eve: The Countdown Experience
+# — New Year's Eve: The Countdown Experience
 
 A playful, neon New Year's Eve invitation and digital guest-ticket generator built with Next.js, Tailwind CSS, Framer Motion and Supabase.
 
