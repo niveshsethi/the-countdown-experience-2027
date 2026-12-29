@@ -11,17 +11,25 @@ function getCountdown() {
   const diff = Math.max(0, target - Date.now());
   return { days: Math.floor(diff / 86400000), hours: Math.floor(diff / 3600000) % 24, minutes: Math.floor(diff / 60000) % 60, seconds: Math.floor(diff / 1000) % 60 };
 }
+// Shrinks long names so they stay left of the tear-off line.
+function fitFontSize(text: string, size: number, maxWidth: number) {
+  const context = document.createElement('canvas').getContext('2d');
+  if (!context) return size;
+  context.font = `700 ${size}px Arial`;
+  return Math.min(size, Math.floor(size * maxWidth / context.measureText(text).width * 10) / 10);
+}
 function downloadTicket(ticket: TicketData) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="520" viewBox="0 0 1200 520">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff287d"/><stop offset=".55" stop-color="#ff542f"/><stop offset="1" stop-color="#ffad22"/></linearGradient><pattern id="p" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="#fff" opacity=".14"/></pattern></defs>
   <rect width="1200" height="520" rx="34" fill="#100817"/><rect x="0" y="0" width="1200" height="520" rx="34" fill="url(#p)"/><path d="M0 0H1200V18H0Z" fill="url(#g)"/><circle cx="1040" cy="-10" r="260" fill="url(#g)" opacity=".13"/><path d="M890 0V520" stroke="#ffffff" stroke-opacity=".25" stroke-dasharray="8 12" stroke-width="3"/>
-  <text x="64" y="132" fill="#ff9aaa" font-family="Arial" font-size="17" letter-spacing="5">NEW YEAR'S EVE · THE COUNTDOWN EXPERIENCE</text>
-  <text x="64" y="245" fill="#fff" font-family="Arial" font-size="70" font-weight="900">YOU'RE ON THE LIST.</text><text x="66" y="300" fill="#ffad68" font-family="Arial" font-size="27" font-weight="700">${escapeXml(ticket.name)}</text>
-  <text x="66" y="370" fill="#cdbdce" font-family="Arial" font-size="20">31 DEC 2026  ·  8:30 PM ONWARDS</text><text x="66" y="410" fill="#cdbdce" font-family="Arial" font-size="18">10 Kishan Colony, Opp. High Court</text><text x="66" y="470" fill="#ff9aaa" font-family="Arial" font-size="17" letter-spacing="3">DRESS FOR THE WRONG OCCASION</text>
+  <text x="64" y="104" fill="#fff" font-family="Arial" font-size="32" font-weight="900" letter-spacing="3">THE COUNTDOWN EXPERIENCE</text><text x="66" y="140" fill="#ff9aaa" font-family="Arial" font-size="17" letter-spacing="5">NEW YEAR'S EVE</text>
+  <text x="64" y="245" fill="#fff" font-family="Arial" font-size="70" font-weight="900">YOU'RE ON THE LIST.</text><text x="66" y="300" fill="#ffad68" font-family="Arial" font-size="${fitFontSize(ticket.name, 27, 790)}" font-weight="700">${escapeXml(ticket.name)}</text>
+  <text x="66" y="370" fill="#cdbdce" font-family="Arial" font-size="20">${event.ticketDate} · ${event.ticketTime}</text><text x="66" y="410" fill="#cdbdce" font-family="Arial" font-size="18">${event.venue}, ${event.address}</text><text x="66" y="470" fill="#ff9aaa" font-family="Arial" font-size="17" letter-spacing="3">DRESS CODE: ${event.dressCode}</text>
   <text x="940" y="145" fill="#ffb45b" font-family="Arial" font-size="18" letter-spacing="4">ADMIT</text><text x="940" y="250" fill="#fff" font-family="Arial" font-size="95" font-weight="900">${ticket.guests}</text><text x="940" y="290" fill="#cdbdce" font-family="Arial" font-size="20">${ticket.guests === 1 ? 'PERSON' : 'PEOPLE'}</text><text x="940" y="385" fill="#ff9aaa" font-family="Arial" font-size="17" letter-spacing="2">TICKET ID</text><text x="940" y="425" fill="#fff" font-family="Arial" font-size="25" font-weight="700">${ticket.ticketCode}</text><text x="940" y="475" fill="#9f91a4" font-family="Arial" font-size="13">NOT A REAL-WORLD PAYMENT TICKET</text></svg>`;
   const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(blob); const a = document.createElement('a');
-  a.href = url; a.download = `NYE-${ticket.ticketCode}.svg`; a.click(); URL.revokeObjectURL(url);
+  a.href = url; a.download = `NYE-${ticket.ticketCode}.svg`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 function escapeXml(value: string) { return value.replace(/[<>&'\"]/g, c => { if (c === '<') return '&lt;'; if (c === '>') return '&gt;'; if (c === '&') return '&amp;'; if (c === '\'' ) return '&apos;'; return '&quot;'; }); }
 
@@ -33,8 +41,9 @@ export default function Home() {
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setError('');
     try {
-      const response = await fetch('/api/rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: form.name, guests: Number(form.guests) }) });
-      const data = await response.json(); if (!response.ok) throw new Error(data.error || 'Could not create your ticket.');
+      const response = await fetch('/api/rsvp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: form.name, guests: Number(form.guests) }) }).catch(() => null);
+      const data = await response?.json().catch(() => null);
+      if (!response?.ok || !data?.ticketCode) throw new Error(data?.error || 'We could not confirm your booking. Please try again.');
       setTicket({ ticketCode: data.ticketCode, name: data.name, guests: data.guests });
     } catch (err) { setError(err instanceof Error ? err.message : 'Something went wrong.'); }
     finally { setBusy(false); }
